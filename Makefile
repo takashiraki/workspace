@@ -22,11 +22,11 @@ INFRA ?= docker_proxy_network docker_mysql docker_redis docker_mailpit docker_pr
 NETWORKS := my_infra_network my_proxy_network
 
 .DEFAULT_GOAL := help
-.PHONY: help init config network infra-up infra-down infra-ps laravel symfony node rust frameworks up down restart logs ps shell vendor-sync apps build
+.PHONY: help init config network infra-up infra-down infra-ps laravel symfony node rust go frameworks up down restart logs ps shell vendor-sync apps build
 
 # Node 系フレームワーク (templates/node/frameworks.conf の [名前] から自動生成)
 # 既存のターゲット名と同じものはショートカットを作らない (make node FW=.. で使う)
-RESERVED_TARGETS := help init config network infra-up infra-down infra-ps laravel symfony node rust frameworks \
+RESERVED_TARGETS := help init config network infra-up infra-down infra-ps laravel symfony node rust go frameworks \
                     up down restart build logs ps shell vendor-sync apps
 NODE_FRAMEWORKS  := $(shell sed -n 's/^\[\(.*\)\]$$/\1/p' templates/node/frameworks.conf 2>/dev/null)
 NODE_SHORTCUTS   := $(filter-out $(RESERVED_TARGETS),$(NODE_FRAMEWORKS))
@@ -91,9 +91,13 @@ $(NODE_SHORTCUTS): network
 rust: network ## Rust アプリを作成 (make rust NAME=api [FW=axum | FW=laravel])
 	@./scripts/new-rust.sh "$(NAME)"
 
-frameworks: ## make node / make rust で使える FW の一覧
+go: network ## Go アプリを作成 (make go [NAME=api] | make go NAME=blog FW=laravel)
+	@./scripts/new-go.sh "$(NAME)"
+
+frameworks: ## make node / make rust / make go で使える FW の一覧
 	@echo "node: $(NODE_FRAMEWORKS)"
 	@echo "rust: $(notdir $(wildcard templates/rust/*))"
+	@echo "go: $(notdir $(wildcard templates/go/*))"
 
 apps: ## 作成済みアプリの一覧
 	@ls -1 apps 2>/dev/null || echo "(なし)"
