@@ -1,0 +1,45 @@
+# 変数は .env から読み込む (make go FW=laravel で生成)
+services:
+  app:
+    build: .
+    init: true
+    container_name: ${CONTAINER_NAME}
+    # サーバー・queue・Vite をまとめて起動する
+    command: ["laravel", "dev"]
+    volumes:
+      - .:/opt/app
+      - go-store:/go-cache
+    environment:
+      GOMODCACHE: /go-cache/mod
+      GOCACHE: /go-cache/build
+      GOFLAGS: -buildvcs=false
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: 8000
+      VITE_DEV_URL: ${VITE_DEV_URL}
+      APP_URL: ${APP_URL}
+      # 1つのコンテナに2つの URL を割り当てる
+      VIRTUAL_HOST_MULTIPORTS: |-
+        ${VIRTUAL_HOST}:
+          "/":
+            port: 8000
+        ${VITE_HOST}:
+          "/":
+            port: 5173
+      LETSENCRYPT_HOST: ${LETSENCRYPT_HOST:-}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:-}
+      TZ: ${TZ:-Asia/Tokyo}
+    networks: [my_infra_network, my_proxy_network]
+
+volumes:
+  # 部品とビルド結果のキャッシュ (Go アプリ共通)
+  go-store:
+    external: true
+    name: workspace-go
+
+networks:
+  my_infra_network:
+    external: true
+    name: my_infra_network
+  my_proxy_network:
+    external: true
+    name: my_proxy_network

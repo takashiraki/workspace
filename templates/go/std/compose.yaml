@@ -1,0 +1,35 @@
+# 変数は .env から読み込む (make go で生成)
+services:
+  app:
+    build: .
+    init: true
+    container_name: ${CONTAINER_NAME}
+    # コードを変更するとビルドし直して再起動する
+    command: ["sh", "dev.sh"]
+    volumes:
+      - .:/opt/app
+      - go-store:/go-cache
+    environment:
+      GOMODCACHE: /go-cache/mod
+      GOCACHE: /go-cache/build
+      GOFLAGS: -buildvcs=false
+      VIRTUAL_HOST: ${VIRTUAL_HOST}
+      VIRTUAL_PORT: 8000
+      LETSENCRYPT_HOST: ${LETSENCRYPT_HOST:-}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:-}
+      TZ: ${TZ:-Asia/Tokyo}
+    networks: [my_infra_network, my_proxy_network]
+
+volumes:
+  # 部品とビルド結果のキャッシュ (Go アプリ共通)
+  go-store:
+    external: true
+    name: workspace-go
+
+networks:
+  my_infra_network:
+    external: true
+    name: my_infra_network
+  my_proxy_network:
+    external: true
+    name: my_proxy_network

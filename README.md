@@ -147,6 +147,7 @@ make infra-up INFRA="docker_mysql docker_redis"
 |---|---|
 | `make laravel NAME=<name>` | Create a new Laravel app in `apps/<name>` |
 | `make rust NAME=<name> [FW=axum\|laravel]` | Create a new Rust app (default: `axum`) |
+| `make go [NAME=<name>] [FW=std\|laravel]` | Create a new Go app (default: `std` in `apps/go`) |
 | `make apps` | List the apps |
 | `make up NAME=<name>` | Start the app |
 | `make down NAME=<name>` | Stop the app and remove its containers |
@@ -194,6 +195,22 @@ Rust is not needed on the host. The app rebuilds and restarts when you edit the 
 With a public domain, add a DNS record for `vite-<name>` too. Laravel for Rust is in beta. If its starter app changes, `make rust` may stop with an error.
 
 To add a framework, add a folder to `templates/rust/` with a `create.sh`. Downloaded crates and build results are shared by all Rust apps in the `workspace-cargo` volume.
+
+## Go Apps
+
+```bash
+make go                        # Plain Go (net/http) in apps/go
+make go NAME=api               # Another plain Go app
+make go NAME=blog FW=laravel   # Laravel for Go (NAME is required)
+```
+
+Go is not needed on the host. The app rebuilds and restarts when you edit the code. If `apps/go` already exists, `make go` without `NAME` only starts it.
+
+`FW=laravel` runs `laravel new --go`, switches the app from PostgreSQL to MySQL, and runs the migrations if `my_database` is running. Like the Rust version, it runs `laravel dev` in one container and serves Vite at `vite-<name>.<DOMAIN>`. With a public domain, add a DNS record for `vite-<name>` too.
+
+Each `make go FW=laravel` rebuilds the image to get the latest `laravel` command. Laravel for Go is in beta. If its starter app changes, `make go` may stop with an error.
+
+To add a framework, add a folder to `templates/go/` with a `create.sh`. Go modules and build results are shared by all Go apps in the `workspace-go` volume.
 
 ## App Container Notes
 
