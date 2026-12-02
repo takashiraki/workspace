@@ -146,6 +146,7 @@ make infra-up INFRA="docker_mysql docker_redis"
 | Command | Description |
 |---|---|
 | `make laravel NAME=<name>` | Create a new Laravel app in `apps/<name>` |
+| `make rust NAME=<name> [FW=axum\|laravel]` | Create a new Rust app (default: `axum`) |
 | `make apps` | List the apps |
 | `make up NAME=<name>` | Start the app |
 | `make down NAME=<name>` | Stop the app and remove its containers |
@@ -173,6 +174,26 @@ Each app command is a shortcut for `cd apps/<name> && docker compose ...`. Insid
 5. Builds and starts the containers, runs `composer install` inside the `app` container, and runs `php artisan migrate` (only when the database was created).
 
 App names must use lowercase letters, numbers, `-` and `_`, and be at least two characters long.
+
+## Rust Apps
+
+```bash
+make rust NAME=api               # Axum
+make rust NAME=blog FW=laravel   # Laravel for Rust
+```
+
+Rust is not needed on the host. The app rebuilds and restarts when you edit the code.
+
+`FW=laravel` runs `laravel new --rust`, switches the app from PostgreSQL to MySQL, and runs the migrations if `my_database` is running. One container runs `laravel dev` (server, queue worker and Vite):
+
+| Process | URL |
+|---|---|
+| Server | `<name>.<DOMAIN>` |
+| Vite | `vite-<name>.<DOMAIN>` |
+
+With a public domain, add a DNS record for `vite-<name>` too. Laravel for Rust is in beta. If its starter app changes, `make rust` may stop with an error.
+
+To add a framework, add a folder to `templates/rust/` with a `create.sh`. Downloaded crates and build results are shared by all Rust apps in the `workspace-cargo` volume.
 
 ## App Container Notes
 

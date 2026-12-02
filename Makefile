@@ -22,11 +22,11 @@ INFRA ?= docker_proxy_network docker_mysql docker_redis docker_mailpit docker_pr
 NETWORKS := my_infra_network my_proxy_network
 
 .DEFAULT_GOAL := help
-.PHONY: help init config network infra-up infra-down infra-ps laravel symfony node frameworks up down restart logs ps shell vendor-sync apps build
+.PHONY: help init config network infra-up infra-down infra-ps laravel symfony node rust frameworks up down restart logs ps shell vendor-sync apps build
 
 # Node 系フレームワーク (templates/node/frameworks.conf の [名前] から自動生成)
 # 既存のターゲット名と同じものはショートカットを作らない (make node FW=.. で使う)
-RESERVED_TARGETS := help init config network infra-up infra-down infra-ps laravel symfony node frameworks \
+RESERVED_TARGETS := help init config network infra-up infra-down infra-ps laravel symfony node rust frameworks \
                     up down restart build logs ps shell vendor-sync apps
 NODE_FRAMEWORKS  := $(shell sed -n 's/^\[\(.*\)\]$$/\1/p' templates/node/frameworks.conf 2>/dev/null)
 NODE_SHORTCUTS   := $(filter-out $(RESERVED_TARGETS),$(NODE_FRAMEWORKS))
@@ -51,6 +51,7 @@ network: ## 外部ネットワークを作成 (既にあれば何もしない)
 	@for n in $(NETWORKS); do \
 	  docker network inspect $$n >/dev/null 2>&1 || docker network create $$n; \
 	done
+	@docker volume create workspace-cargo >/dev/null
 
 # ---- インフラ -----------------------------------------------------------------
 
@@ -87,8 +88,12 @@ node: network ## Node 系アプリを作成 (make node NAME=front FW=vue)。make
 $(NODE_SHORTCUTS): network
 	@FW=$@ $(NODE_OVERRIDES) ./scripts/new-node.sh "$(NAME)"
 
-frameworks: ## make node で使える FW の一覧 (templates/node/frameworks.conf)
-	@echo "$(NODE_FRAMEWORKS)"
+rust: network ## Rust アプリを作成 (make rust NAME=api [FW=axum | FW=laravel])
+	@./scripts/new-rust.sh "$(NAME)"
+
+frameworks: ## make node / make rust で使える FW の一覧
+	@echo "node: $(NODE_FRAMEWORKS)"
+	@echo "rust: $(notdir $(wildcard templates/rust/*))"
 
 apps: ## 作成済みアプリの一覧
 	@ls -1 apps 2>/dev/null || echo "(なし)"
